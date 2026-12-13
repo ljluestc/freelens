@@ -148,8 +148,18 @@ export class Input extends React.Component<InputProps, State> {
       return;
     }
 
-    const lineHeight = parseFloat(window.getComputedStyle(textArea).lineHeight);
-    const rowsCount = (this.getValue().match(/\n/g) || []).length + 1;
+    const style = window.getComputedStyle(textArea);
+    const lineHeight = parseFloat(style.lineHeight);
+    const paddingY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+    const newlineRows = (this.getValue().match(/\n/g) || []).length + 1;
+
+    // A value without newlines still spans several rows once it wraps, so
+    // measure the rendered content: collapse the textarea for a moment so
+    // that scrollHeight reports the height of the content alone.
+    textArea.style.height = "0px";
+
+    const wrappedRows = Math.round((textArea.scrollHeight - paddingY) / lineHeight);
+    const rowsCount = Number.isFinite(wrappedRows) ? Math.max(wrappedRows, newlineRows) : newlineRows;
     const height = lineHeight * Math.min(Math.max(rowsCount, rows!), maxRows!);
 
     textArea.style.height = `${height}px`;
